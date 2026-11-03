@@ -14,6 +14,7 @@ export function AppRouter({ apiBaseUrl }: AppRouterProps) {
       <Route path="/" element={<ShortenerPage apiBaseUrl={apiBaseUrl} />} />
       <Route path="/shortlink" element={<ShortenerPage apiBaseUrl={apiBaseUrl} />} />
       <Route path="/:short_code" element={<ShortLinkLoader apiBaseUrl={apiBaseUrl} />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   )
 }

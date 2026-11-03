@@ -1,9 +1,6 @@
 import { type FormEvent, useState } from 'react'
-
-type ShortLinkPayload = {
-  short_code: string
-  expired_at?: string | null
-}
+import { parseHttpUrl } from '../../lib/config'
+import { type CreateShortLinkRequest, readShortLinkResponse, validateCustomCode } from '../../lib/shortlink'
 
 type ShortenerPageProps = {
   apiBaseUrl: string
@@ -13,11 +10,13 @@ type ShortenerPageProps = {
 
 export function ShortenerPage({ apiBaseUrl }: ShortenerPageProps) {
   const [originalUrl, setOriginalUrl] = useState('')
+  const [customUrl, setCustomUrl] = useState('')
+  const [showAdvancedOptions, setShowAdvancedOptions] = useState(false)
+  const [customError, setCustomError] = useState('')
   const [shortenedUrl, setShortenedUrl] = useState('')
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [copyState, setCopyState] = useState('Copy')
-  const [statusMessage, setStatusMessage] = useState('')
   const [expiredAt, setExpiredAt] = useState('')
   const [selectedExpiryDays, setSelectedExpiryDays] = useState(10)
 
@@ -54,72 +53,46 @@ export function ShortenerPage({ apiBaseUrl }: ShortenerPageProps) {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    const trimmedUrl = originalUrl.trim()
-    if (!trimmedUrl) {
-      setError('Please enter a URL to shorten.')
-      setShortenedUrl('')
-      return
-    }
-
-    let normalizedUrl = trimmedUrl
-    if (!/^https?:\/\//i.test(normalizedUrl)) {
-      normalizedUrl = `https://${normalizedUrl}`
-    }
-
-    setIsLoading(true)
     setError('')
     setShortenedUrl('')
     setExpiredAt('')
-    setStatusMessage('')
+    const validationError = validateCustomCode(customUrl)
+    setCustomError(validationError)
+    if (validationError) {
+      setShowAdvancedOptions(true)
+      return
+    }
+
+    let normalizedUrl: string
+    try {
+      normalizedUrl = parseHttpUrl(originalUrl)
+    } catch {
+      setError('Please enter an absolute HTTP(S) URL to shorten.')
+      return
+    }
+    if (!Number.isInteger(selectedExpiryDays) || selectedExpiryDays < 1 || selectedExpiryDays > 365) {
+      setError('Expiry must be between 1 and 365 days.')
+      return
+    }
+
+    setIsLoading(true)
 
     try {
+      const request: CreateShortLinkRequest = {
+        original_url: normalizedUrl,
+        expiry_days: selectedExpiryDays,
+        ...(customUrl.trim() ? { custom_url: customUrl.trim() } : {}),
+      }
       const response = await fetch(`${apiBaseUrl}/shortlink`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          original_url: normalizedUrl,
-          expiry_days: selectedExpiryDays,
-        }),
+        body: JSON.stringify(request),
       })
-
-      const contentType = response.headers.get('content-type') ?? ''
-      let payload: ShortLinkPayload | string | null = null
-
-      if (contentType.includes('application/json')) {
-        payload = (await response.json()) as ShortLinkPayload
-      } else {
-        const text = await response.text()
-        payload = text ? text : null
-      }
-
-      if (!response.ok) {
-        const detail =
-          typeof payload === 'string'
-            ? payload
-            : payload && typeof payload === 'object' && (payload as any).error
-              ? String((payload as any).error)
-              : 'Unable to shorten the URL.'
-
-        throw new Error(detail)
-      }
-
-      let resolvedUrl = ''
-      if (typeof payload === 'string') {
-        resolvedUrl = payload
-      } else if (payload && payload.short_code) {
-        resolvedUrl = `${window.location.origin}/${payload.short_code}`
-      }
-
-      if (!resolvedUrl) {
-        throw new Error('The server did not return a shortened URL.')
-      }
-
-      setShortenedUrl(resolvedUrl)
-      if (payload && typeof payload === 'object' && payload.expired_at) {
-        setExpiredAt(payload.expired_at)
-      }
+      const result = await readShortLinkResponse(response, window.location.origin)
+      setShortenedUrl(result.url)
+      setExpiredAt(result.expiredAt)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong while shortening the URL.')
     } finally {
@@ -139,7 +112,7 @@ export function ShortenerPage({ apiBaseUrl }: ShortenerPageProps) {
           </h1>
         </div>
 
-        <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
+        <form className="flex flex-col gap-3" onSubmit={handleSubmit} noValidate>
           <label className="sr-only" htmlFor="original-url">
             Original URL
           </label>
@@ -153,7 +126,33 @@ export function ShortenerPage({ apiBaseUrl }: ShortenerPageProps) {
             className="w-full rounded-2xl border border-slate-300 px-4 py-3 text-base bg-white/90 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
           />
           <div className="mx-auto mt-8 flex w-full max-w-2xl flex-col rounded-3xl border border-slate-200 bg-white/90 p-8 shadow-[0_20px_60px_-20px_rgba(15,23,42,0.25)] backdrop-blur sm:p-10">
-
+            <button
+              type="button"
+              className="mb-4 self-start py-1 text-base font-medium text-indigo-600 hover:text-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-600"
+              aria-expanded={showAdvancedOptions}
+              aria-controls="custom-url-options"
+              onClick={() => setShowAdvancedOptions((visible) => !visible)}
+            >
+              Advanced Options
+            </button>
+            <div id="custom-url-options" hidden={!showAdvancedOptions}>
+              <label htmlFor="custom-url" className="mb-3 block text-base font-semibold">Custom URL</label>
+              <input
+                id="custom-url"
+                name="custom_url"
+                type="text"
+                placeholder="Optional custom URL"
+                value={customUrl}
+                onChange={(event) => { setCustomUrl(event.target.value); setCustomError('') }}
+                autoCapitalize="none"
+                spellCheck={false}
+                aria-describedby={customError ? 'custom-url-help custom-url-error' : 'custom-url-help'}
+                aria-invalid={Boolean(customError)}
+                className="w-full rounded-2xl border border-slate-300 bg-white/90 px-4 py-3 text-base shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+              />
+              <p id="custom-url-help" className="mb-3 mt-2 text-sm text-slate-500">Up to 10 letters or numbers</p>
+              {customError ? <p id="custom-url-error" className="mb-3 text-sm font-medium text-red-600" role="alert">{customError}</p> : null}
+            </div>
             <div className='flex flex-col'>
               <label htmlFor="expires" className='mb-3 inline-flex py-1 text-base font-semibold'>
                 Expires in
@@ -209,8 +208,7 @@ export function ShortenerPage({ apiBaseUrl }: ShortenerPageProps) {
 
         </form>
 
-        {statusMessage ? <p className="mt-4 text-sm font-medium text-indigo-600">{statusMessage}</p> : null}
-        {error ? <p className="mt-4 text-sm font-medium text-red-600">{error}</p> : null}
+        {error ? <p className="mt-4 text-sm font-medium text-red-600" role="alert">{error}</p> : null}
 
 
       </section>

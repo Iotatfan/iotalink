@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 .env
+.env.*
+!.env.example
+playwright-report
+test-results
 
 # Editor directories and files
 .vscode/*
@@ -28,4 +32,3 @@ dist-ssr
 .wrangler
 .dev.vars*
 !.dev.vars.example
-!.env.example

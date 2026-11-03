@@ -1,9 +1,10 @@
 import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import { AppRouter } from './router'
+import { getApiBaseUrl } from './lib/config'
 
 function App() {
-  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || window.location.origin
+  const apiBaseUrl = getApiBaseUrl(import.meta.env.VITE_API_BASE_URL)
 
   return (
     <BrowserRouter>
