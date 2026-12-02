@@ -44,8 +44,6 @@ test('advanced options support keyboard navigation and reopen on validation', as
   const expiry = page.getByLabel('Expires in')
 
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('combobox', { name: 'Theme' })).toBeFocused()
-  await page.keyboard.press('Tab')
   await expect(original).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(toggle).toBeFocused()

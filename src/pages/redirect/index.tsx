@@ -29,8 +29,8 @@ export function ShortLinkLoader({ apiBaseUrl }: ShortLinkLoaderProps) {
 
   return (
     <main className="flex-1 px-4 pb-10 pt-6 sm:px-6 lg:px-8">
-      <section className="mx-auto flex w-full max-w-xl flex-col items-center rounded-3xl border border-divider bg-surface p-8 text-center shadow-panel sm:p-10" aria-live="polite">
-        <div className="mb-4 h-10 w-10 animate-spin rounded-full border-4 border-accent-tint border-t-accent" />
+      <section className="mx-auto w-full max-w-xl border border-divider bg-surface p-6 sm:p-8" aria-live="polite">
+        <div aria-hidden="true" className="mb-4 size-6 rounded-full border-2 border-divider border-t-accent motion-safe:animate-spin" />
         <h1 className="text-2xl font-semibold tracking-tight text-heading">Opening your link</h1>
         <p className="mt-2 text-sm text-muted">{error ? '' : 'Loading your destination...'}</p>
         {error ? <p className="mt-4 text-sm font-medium text-danger">{error}</p> : null}
