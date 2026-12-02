@@ -30,6 +30,57 @@ test('custom form and SPA routes work in production preview', async ({ page }, t
   await expect(page.getByRole('heading', { name: 'Link not found' })).toBeVisible()
 })
 
+test('advanced options support keyboard navigation and reopen on validation', async ({ page }) => {
+  let submissions = 0
+  await page.route('**/shortlink', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue()
+    submissions += 1
+    await route.abort()
+  })
+  await page.goto('/')
+  const original = page.getByLabel('Original URL')
+  const toggle = page.getByRole('button', { name: 'Advanced Options' })
+  const custom = page.getByLabel('Custom URL', { exact: true })
+  const expiry = page.getByLabel('Expires in')
+
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('combobox', { name: 'Theme' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(original).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(toggle).toBeFocused()
+  await expect(toggle).toHaveCSS('outline-style', 'solid')
+  await expect(toggle).toHaveCSS('outline-width', '2px')
+  const target = await toggle.boundingBox()
+  expect(target?.width).toBeGreaterThanOrEqual(44)
+  expect(target?.height).toBeGreaterThanOrEqual(44)
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+
+  await page.keyboard.press('Tab')
+  await expect(expiry).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(toggle).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Tab')
+  await expect(custom).toBeFocused()
+  await custom.fill('bad-code')
+  await page.keyboard.press('Shift+Tab')
+  await expect(toggle).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(custom).toBeHidden()
+
+  await original.fill('https://example.com')
+  await page.getByRole('button', { name: 'Shorten Now' }).click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await expect(custom).toBeVisible()
+  await expect(custom).toHaveValue('bad-code')
+  await expect(custom).toHaveAttribute('aria-invalid', 'true')
+  await expect(page.getByRole('alert')).toBeVisible()
+  expect(submissions).toBe(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})
+
 test('direct short-code navigation uses the API endpoint', async ({ page }) => {
   await page.route('**/shortlink/Preview1', (route) => route.fulfill({ contentType: 'text/html', body: '<h1>Mock API destination</h1>' }))
   await page.goto('/Preview1')

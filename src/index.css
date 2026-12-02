@@ -1,15 +1,69 @@
 @import 'tailwindcss';
 
+@theme inline {
+  --color-surface: var(--theme-surface);
+  --color-control: var(--theme-control);
+  --color-heading: var(--theme-heading);
+  --color-body: var(--theme-body);
+  --color-muted: var(--theme-muted);
+  --color-divider: var(--theme-divider);
+  --color-control-border: var(--theme-control-border);
+  --color-accent: var(--theme-accent);
+  --color-accent-hover: var(--theme-accent-hover);
+  --color-accent-tint: var(--theme-accent-tint);
+  --color-primary: var(--theme-accent);
+  --color-primary-hover: var(--theme-accent-hover);
+  --color-on-primary: var(--theme-on-primary);
+  --color-focus: var(--theme-accent);
+  --color-danger: var(--theme-danger);
+  --shadow-panel: 0 20px 60px -20px var(--theme-shadow);
+}
+
 :root {
+  color-scheme: light;
+  --theme-canvas-start: light-dark(var(--color-slate-50), var(--color-slate-950));
+  --theme-canvas-middle: light-dark(var(--color-indigo-50), var(--color-indigo-950));
+  --theme-canvas-end: light-dark(var(--color-slate-100), var(--color-slate-900));
+  --theme-surface: light-dark(var(--color-white), var(--color-slate-900));
+  --theme-control: light-dark(var(--color-white), var(--color-slate-950));
+  --theme-heading: light-dark(var(--color-slate-900), var(--color-slate-50));
+  --theme-body: light-dark(var(--color-slate-800), var(--color-slate-100));
+  --theme-muted: light-dark(var(--color-slate-600), var(--color-slate-300));
+  --theme-divider: light-dark(var(--color-slate-200), var(--color-slate-700));
+  --theme-control-border: var(--color-slate-500);
+  --theme-accent: light-dark(var(--color-indigo-700), var(--color-indigo-300));
+  --theme-accent-hover: light-dark(var(--color-indigo-800), var(--color-indigo-200));
+  --theme-accent-tint: light-dark(var(--color-indigo-100), var(--color-indigo-950));
+  --theme-on-primary: light-dark(var(--color-white), var(--color-slate-950));
+  --theme-danger: light-dark(var(--color-red-700), var(--color-red-300));
+  --theme-shadow: light-dark(
+    color-mix(in srgb, var(--color-slate-900) 25%, transparent),
+    color-mix(in srgb, var(--color-slate-950) 55%, transparent)
+  );
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   line-height: 1.5;
   font-weight: 400;
-  color: #111827;
-  background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+  color: var(--theme-body);
+  background-color: var(--theme-canvas-start);
+  background-image: linear-gradient(135deg, var(--theme-canvas-start), var(--theme-canvas-middle), var(--theme-canvas-end));
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 * {

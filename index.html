@@ -3,7 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>Iotalink</title>
+    <script>
+      // Apply the saved override before loading the app or its stylesheet.
+      try {
+        const theme = localStorage.getItem('iotalink.theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      } catch {
+        // The stylesheet follows the system preference when storage is unavailable.
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
