@@ -16,9 +16,9 @@ Vite embeds `VITE_*` settings into the public JavaScript bundle. Do not put secr
 
 ## Shortening and custom codes
 
-Enter an absolute HTTP(S) URL and choose 10, 15, or 30 days. **Advanced Options** reveals the optional **Custom URL** input. Codes allow up to 10 ASCII letters or digits and preserve case. Blank values are omitted from the request. `shortlink` and `notfound` are reserved frontend paths (case-insensitive); the backend should also reserve these names for other API clients.
+Enter an absolute HTTP(S) URL and choose 10, 15, or 30 days. **Customize link** reveals the optional **Custom URL** input. Codes allow up to 10 ASCII letters or digits and preserve case. Blank values are omitted from the request. `shortlink` and `notfound` are reserved frontend paths (case-insensitive); the backend should also reserve these names for other API clients.
 
-Collapsing Advanced Options preserves the entered custom code and includes it when submitting. Invalid codes reopen the section with an error.
+Collapsing **Customize link** preserves the entered custom code and includes it when submitting. Invalid codes reopen the section with an error.
 
 The frontend sends `POST /shortlink`:
 
